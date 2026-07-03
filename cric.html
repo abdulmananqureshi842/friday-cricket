@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friday Match - Team Selector</title>
+    
+    <!-- PWA Jugaar: Web App Manifest (Isi se mobile ko pata chalta hy ke ye proper app hy) -->
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Friday%20Cricket%20Dashboard%22%2C%22short_name%22%3A%22Cricket%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%230f172a%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fcdn-icons-png.flaticon.com%2F512%2F5351%2F5351493.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
+    
+    <!-- Mobile Notification Bar Color -->
+    <meta name="theme-color" content="#0f172a">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans p-4">
+
+    <div class="max-w-5xl mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-extrabold text-amber-400 tracking-wide uppercase">Friday Cricket Dashboard</h1>
+            <p class="text-slate-400 text-sm mt-1">Live Player Drafting & Toss Setup</p>
+        </header>
+
+        <!-- Dynamic Install Button for Mobile -->
+        <div id="installBtnContainer" class="hidden mb-6 text-center">
+            <button onclick="triggerInstall()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-6 py-3 rounded-xl shadow-lg border border-blue-500 animate-bounce cursor-pointer w-full max-w-sm">
+                📲 Install Cricket App
+            </button>
+        </div>
+
+        <!-- Toss Section -->
+        <section class="bg-slate-800 border border-slate-700 rounded-xl p-5 mb-6 text-center shadow-lg">
+            <h2 class="text-lg font-bold text-slate-300 mb-3">🪙 Coin Toss</h2>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <button onclick="flipCoin()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold px-6 py-2.5 rounded-lg transition-all shadow-md active:scale-95 cursor-pointer">
+                    Flip Coin
+                </button>
+                <div id="tossResult" class="text-xl font-semibold text-amber-300 min-h-[2rem] flex items-center">
+                    Click to flip...
+                </div>
+            </div>
+        </section>
+
+        <!-- Current Turn Indicator -->
+        <div id="turnIndicator" class="hidden text-center bg-blue-600/30 border border-blue-500/50 text-blue-300 font-bold py-2 rounded-lg mb-6 animate-pulse text-lg">
+            --
+        </div>
+
+        <!-- Main Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Team 1 Panel -->
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-xl flex flex-col min-h-[350px]">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                    <h3 class="text-xl font-bold text-emerald-400 flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500"></span> Team A
+                    </h3>
+                    <span id="teamACount" class="bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-full font-bold">0 Players</span>
+                </div>
+                <ul id="teamAList" class="space-y-2 flex-1 custom-scrollbar overflow-y-auto max-h-[400px]"></ul>
+            </div>
+
+            <!-- Central Player Pool -->
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-xl flex flex-col order-first lg:order-none">
+                <div class="border-b border-slate-700 pb-3 mb-4 flex justify-between items-center">
+                    <h3 class="text-xl font-bold text-amber-400">Available Pool</h3>
+                    <span id="totalPlayersCount" class="bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs px-3 py-1 rounded-md font-bold">
+                        Total Added: 0
+                    </span>
+                </div>
+                
+                <div class="flex gap-2 mb-4">
+                    <input type="text" id="newPlayerName" placeholder="Type player name & click + ..." class="bg-slate-700 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-400 flex-1">
+                    <button onclick="addPlayer()" class="bg-slate-700 hover:bg-slate-600 border border-slate-500 px-4 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer">+</button>
+                </div>
+
+                <div class="flex-1 custom-scrollbar overflow-y-auto max-h-[400px]">
+                    <div id="playerPool" class="grid grid-cols-1 gap-2"></div>
+                </div>
+            </div>
+
+            <!-- Team 2 Panel -->
+            <div class="bg-slate-800 border border-slate-700 rounded-xl p-4 shadow-xl flex flex-col min-h-[350px]">
+                <div class="flex justify-between items-center border-b border-slate-700 pb-3 mb-4">
+                    <h3 class="text-xl font-bold text-rose-400 flex items-center gap-2">
+                        <span class="w-3 h-3 rounded-full bg-rose-500"></span> Team B
+                    </h3>
+                    <span id="teamBCount" class="bg-slate-700 text-slate-300 text-xs px-2.5 py-1 rounded-full font-bold">0 Players</span>
+                </div>
+                <ul id="teamBList" class="space-y-2 flex-1 custom-scrollbar overflow-y-auto max-h-[400px]"></ul>
+            </div>
+
+        </div>
+
+        <!-- Reset Actions -->
+        <div class="text-center mt-8">
+            <button onclick="resetDraft()" class="bg-slate-800 hover:bg-red-900/40 text-slate-400 hover:text-red-400 border border-slate-700 hover:border-red-800 text-xs px-4 py-2 rounded-lg transition-all cursor-pointer">
+                Reset Dashboard
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const defaultSquad = [];
+
+        let state = {
+            pool: [...defaultSquad],
+            teamA: [],
+            teamB: [],
+            currentTurn: null,
+            tossText: "Click to flip..."
+        };
+
+        // Service Worker Jugaar for Standalone installation offline
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:text/javascript;base64,c2VsZi5hZGRFdmVudExpc3RlbmVyKCdmZXRjaCcsIGZ1bmN0aW9uKGV2ZW50KSB7fSk7');
+        }
+
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBtnContainer').classList.remove('hidden');
+        });
+
+        function triggerInstall() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        document.getElementById('installBtnContainer').classList.add('hidden');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+
+        function init() {
+            const savedState = localStorage.getItem('friday_cricket_state');
+            if (savedState) {
+                state = JSON.parse(savedState);
+            }
+            
+            renderPool();
+            renderTeams();
+            updateTurnBanner();
+            updateTotalCount();
+            document.getElementById('tossResult').innerHTML = state.tossText || "Click to flip..."
+        }
+
+        function saveState() {
+            localStorage.setItem('friday_cricket_state', JSON.stringify(state));
+        }
+
+        function updateTotalCount() {
+            const total = state.pool.length + state.teamA.length + state.teamB.length;
+            document.getElementById('totalPlayersCount').innerText = `Total Added: ${total}`;
+        }
+
+        function renderPool() {
+            const container = document.getElementById('playerPool');
+            container.innerHTML = '';
+            
+            if (state.pool.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 text-center text-sm py-4 italic">No players in pool. Add them above!</p>`;
+                return;
+            }
+
+            state.pool.forEach(player => {
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center bg-slate-700/50 border border-slate-700 px-3 py-2.5 rounded-lg group hover:border-slate-500 transition-colors";
+                
+                const isActionDisabled = !state.currentTurn;
+
+                div.innerHTML = `
+                    <span class="font-medium text-slate-200">${player}</span>
+                    <div class="flex gap-1">
+                        <button onclick="pickPlayer('${player}', 'A')" ${isActionDisabled ? 'disabled' : ''} class="bg-emerald-600/80 hover:bg-emerald-600 text-xs font-bold px-2 py-1 rounded disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-white">To A</button>
+                        <button onclick="pickPlayer('${player}', 'B')" ${isActionDisabled ? 'disabled' : ''} class="bg-rose-600/80 hover:bg-rose-600 text-xs font-bold px-2 py-1 rounded disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer text-white">To B</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function renderTeams() {
+            const listA = document.getElementById('teamAList');
+            const listB = document.getElementById('teamBList');
+            
+            listA.innerHTML = state.teamA.map(p => `
+                <li class="flex justify-between items-center bg-emerald-950/40 border border-emerald-900/60 px-3 py-2 rounded-lg text-emerald-200 font-medium">
+                    <span>${p}</span>
+                    <button onclick="sendBack('${p}', 'A')" class="text-slate-400 hover:text-amber-400 text-sm font-bold bg-slate-800/60 hover:bg-slate-800 px-2 py-0.5 rounded transition-colors cursor-pointer" title="Send back to pool">↩</button>
+                </li>
+            `).join('') || `<p class="text-slate-600 text-sm italic py-2">Empty</p>`;
+
+            listB.innerHTML = state.teamB.map(p => `
+                <li class="flex justify-between items-center bg-rose-950/40 border border-rose-900/60 px-3 py-2 rounded-lg text-rose-200 font-medium">
+                    <span>${p}</span>
+                    <button onclick="sendBack('${p}', 'B')" class="text-slate-400 hover:text-amber-400 text-sm font-bold bg-slate-800/60 hover:bg-slate-800 px-2 py-0.5 rounded transition-colors cursor-pointer" title="Send back to pool">↩</button>
+                </li>
+            `).join('') || `<p class="text-slate-600 text-sm italic py-2">Empty</p>`;
+
+            document.getElementById('teamACount').innerText = `${state.teamA.length} Players`;
+            document.getElementById('teamBCount').innerText = `${state.teamB.length} Players`;
+        }
+
+        function updateTurnBanner() {
+            const banner = document.getElementById('turnIndicator');
+            if (!state.currentTurn) {
+                banner.classList.add('hidden');
+                return;
+            }
+            banner.classList.remove('hidden');
+            if (state.currentTurn === 'A') {
+                banner.innerText = "👉 TEAM A'S TURN TO PICK";
+                banner.className = "text-center bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 font-bold py-2 rounded-lg mb-6 text-lg";
+            } else {
+                banner.innerText = "👉 TEAM B'S TURN TO PICK";
+                banner.className = "text-center bg-rose-600/20 border border-rose-500/40 text-rose-400 font-bold py-2 rounded-lg mb-6 text-lg";
+            }
+        }
+
+        function flipCoin() {
+            const resultText = document.getElementById('tossResult');
+            resultText.innerText = "Spinning Coin...";
+            
+            setTimeout(() => {
+                const coinSide = Math.random() < 0.5 ? 'Heads' : 'Tails';
+                const winner = Math.random() < 0.5 ? 'Team A' : 'Team B';
+                
+                state.tossText = `🪙 It's <span class="text-amber-400">${coinSide}</span>! 🎉 <span class="text-white">${winner}</span> won the toss & chooses to pick first.`;
+                resultText.innerHTML = state.tossText;
+                
+                state.currentTurn = winner === 'Team A' ? 'A' : 'B';
+                
+                saveState();
+                renderPool();
+                updateTurnBanner();
+            }, 700);
+        }
+
+        function pickPlayer(playerName, team) {
+            state.pool = state.pool.filter(p => p !== playerName);
+            
+            if (team === 'A') {
+                state.teamA.push(playerName);
+                state.currentTurn = 'B';
+            } else {
+                state.teamB.push(playerName);
+                state.currentTurn = 'A';
+            }
+
+            saveState();
+            renderPool();
+            renderTeams();
+            updateTurnBanner();
+            updateTotalCount();
+        }
+
+        function sendBack(playerName, fromTeam) {
+            if (fromTeam === 'A') {
+                state.teamA = state.teamA.filter(p => p !== playerName);
+                state.currentTurn = 'A';
+            } else {
+                state.teamB = state.teamB.filter(p => p !== playerName);
+                state.currentTurn = 'B';
+            }
+            
+            state.pool.push(playerName);
+            saveState();
+            renderPool();
+            renderTeams();
+            updateTurnBanner();
+            updateTotalCount();
+        }
+
+        function addPlayer() {
+            const input = document.getElementById('newPlayerName');
+            const name = input.value.trim();
+            if (name && !state.pool.includes(name) && !state.teamA.includes(name) && !state.teamB.includes(name)) {
+                state.pool.push(name);
+                input.value = '';
+                saveState();
+                renderPool();
+                updateTotalCount();
+            }
+        }
+
+        function resetDraft() {
+            if(confirm("Are you sure you want to reset the draft?")) {
+                localStorage.removeItem('friday_cricket_state');
+                state = {
+                    pool: [],
+                    teamA: [],
+                    teamB: [],
+                    currentTurn: null,
+                    tossText: "Click to flip..."
+                };
+                document.getElementById('tossResult').innerText = "Click to flip...";
+                init();
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>
